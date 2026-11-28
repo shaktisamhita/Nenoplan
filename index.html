@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neno Plan | Neno Technology — AI-Powered Project Cost & Squad Planner</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            voidBlack: '#04070d',
+            panelBlack: '#090e1a',
+            blissBlue: '#38bdf8',
+            blissDeep: '#0284c7',
+          },
+          boxShadow: {
+            bliss: '0 0 28px -4px rgba(56, 189, 248, 0.22)',
+            blissStrong: '0 0 38px -2px rgba(56, 189, 248, 0.36)',
+            wideCard: '0 14px 36px -10px rgba(0, 0, 0, 0.75)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #04070d;
+      color: #f0f9ff;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Wide Black & Bliss Blue Box Surfaces */
+    .bliss-box {
+      background: linear-gradient(160deg, rgba(11, 18, 34, 0.94) 0%, rgba(6, 10, 20, 0.97) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.75);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .bliss-box:hover {
+      border-color: rgba(56, 189, 248, 0.36);
+      box-shadow: 0 18px 42px -10px rgba(2, 132, 199, 0.22);
+    }
+
+    /* Custom Bliss Blue Range Slider */
+    input[type="range"].bliss-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #0f1c33;
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].bliss-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #04070d;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].bliss-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+      background: #7dd3fc;
+    }
+
+    input[type="range"].bliss-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 3px solid #04070d;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.85);
+      cursor: pointer;
+    }
+
+    /* Print Stylesheet for Clean White-Background Executive PDF */
+    @media print {
+      @page {
+        margin: 14mm;
+        size: A4 portrait;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print,
+      .bliss-glow,
+      #toast-container,
+      #booking-modal,
+      #leads-modal {
+        display: none !important;
+      }
+
+      .print-only {
+        display: block !important;
+      }
+
+      header {
+        position: static !important;
+        background: #ffffff !important;
+        border-bottom: 1.5px solid #0f172a !important;
+        box-shadow: none !important;
+        padding-bottom: 12px !important;
+        margin-bottom: 16px !important;
+      }
+
+      header * {
+        color: #0f172a !important;
+      }
+
+      .bliss-box {
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+        break-inside: avoid;
+      }
+
+      .bliss-box * {
+        color: #0f172a !important;
+      }
+
+      .main-grid {
+        display: block !important;
+      }
+
+      .left-panel {
+        margin-bottom: 18px !important;
+      }
+
+      .chart-wrapper {
+        height: 210px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-sky-400/25 selection:text-sky-200">
+
+  <!-- Ambient Black & Bliss Blue Glow -->
+  <div class="bliss-glow pointer-events-none fixed inset-0 overflow-hidden z-0">
+    <div class="absolute -top-36 left-1/4 w-[640px] h-[420px] rounded-full bg-sky-500/12 blur-[145px]"></div>
+    <div class="absolute bottom-0 right-1/5 w-[680px] h-[420px] rounded-full bg-blue-600/12 blur-[150px]"></div>
+  </div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 w-full bg-[#04070d]/90 backdrop-blur-xl border-b border-sky-400/15">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between gap-4">
+      <!-- Left Brand -->
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="#" class="flex items-center shrink-0">
+          <img src="logo.png" alt="Neno" class="h-8 w-auto mr-2 inline-block" onerror="this.style.display='none'">
+          <span class="text-base sm:text-lg font-extrabold tracking-tight text-white">Neno Technology</span>
+        </a>
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-400/10 text-sky-300 border border-sky-400/30 shadow-[0_0_16px_rgba(56,189,248,0.2)]">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+          Vibe Coding Squads
+        </span>
+      </div>
+
+      <!-- Right Controls: Currency Toggle & Saved Leads -->
+      <div class="flex items-center gap-2.5 sm:gap-3 no-print">
+        <!-- Currency Toggle -->
+        <div class="relative inline-flex items-center p-0.5 rounded-xl bg-[#091120] border border-sky-400/20" role="group" aria-label="Currency Toggle">
+          <div id="currency-pill" class="absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-[10px] bg-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.5)] transition-transform duration-200 ease-out"></div>
+          <button type="button" id="btn-usd" onclick="setCurrency('USD')" class="relative z-10 px-3 py-1 text-xs font-extrabold text-slate-950 w-16 text-center transition-colors cursor-pointer">
+            USD $
+          </button>
+          <button type="button" id="btn-inr" onclick="setCurrency('INR')" class="relative z-10 px-3 py-1 text-xs font-extrabold text-sky-200/75 hover:text-white w-16 text-center transition-colors cursor-pointer">
+            INR ₹
+          </button>
+        </div>
+
+        <!-- Saved Leads Button -->
+        <button type="button" onclick="openLeadsModal()" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-sky-100 bg-[#091120] hover:bg-sky-950/70 border border-sky-400/25 transition-colors cursor-pointer">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="hidden sm:inline">Saved Leads</span>
+          <span id="leads-count-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-extrabold bg-sky-400 text-slate-950 tabular-nums">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Wide Workspace Container -->
+  <main class="relative z-10 flex-grow max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 py-7 sm:py-9">
+
+    <!-- Wide Hero Banner Box -->
+    <section class="bliss-box rounded-2xl p-6 sm:p-7 mb-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-400/10 text-sky-300 border border-sky-400/25 mb-2.5 no-print">
+          GIFT City, Gandhinagar • Agentic AI Delivery
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          Neno <span class="text-sky-400">Plan</span>
+        </h1>
+        <p class="mt-1.5 text-sm sm:text-base text-sky-100/75 font-medium">
+          AI-Powered Project Cost, Squad Size &amp; Delivery Timeline Planner.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 no-print">
+        <div class="px-4 py-2.5 rounded-xl bg-[#050912] border border-sky-400/20 text-left">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300/70">Squad Onboarding</div>
+          <div class="text-sm font-extrabold text-sky-400 tabular-nums">48–72 Hours</div>
+        </div>
+        <div class="px-4 py-2.5 rounded-xl bg-[#050912] border border-sky-400/20 text-left">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-sky-300/70">Cost Advantage</div>
+          <div class="text-sm font-extrabold text-white tabular-nums">Up to 45% Saved</div>
+        </div>
+      </div>
+
+      <!-- Print-only Header Details -->
+      <div class="hidden print-only text-right text-xs text-slate-700">
+        <p class="font-bold text-sm">Executive ROI &amp; Squad Proposal</p>
+        <p>Neno Technology • GIFT City, Gandhinagar</p>
+        <p id="print-date"></p>
+      </div>
+    </section>
+
+    <!-- Wide Two-Column Grid -->
+    <div class="main-grid grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT WIDE PANEL (5 Cols) -->
+      <div class="left-panel lg:col-span-5 space-y-6">
+
+        <!-- Quick-Select Scenario Pills Box -->
+        <div class="bliss-box rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Quick-Select Scenarios</h2>
+            <span class="text-xs text-sky-200/50 font-medium">Instant Preset</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 no-print" id="preset-container">
+            <button type="button" data-preset="startup" onclick="applyPreset('startup')" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-sky-400/20 bg-[#060b16] text-sky-100/80 hover:text-white hover:border-sky-400/50 transition-all cursor-pointer text-center">
+              Startup MVP
+            </button>
+            <button type="button" data-preset="growth" onclick="applyPreset('growth')" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-sky-400/20 bg-[#060b16] text-sky-100/80 hover:text-white hover:border-sky-400/50 transition-all cursor-pointer text-center">
+              Growth Scale
+            </button>
+            <button type="button" data-preset="enterprise" onclick="applyPreset('enterprise')" class="preset-btn px-3 py-2.5 rounded-xl text-xs font-bold border border-sky-400/20 bg-[#060b16] text-sky-100/80 hover:text-white hover:border-sky-400/50 transition-all cursor-pointer text-center">
+              Enterprise AI
+            </button>
+          </div>
+
+          <div class="hidden print-only text-xs space-y-1 mt-2">
+            <p><strong>Project Type:</strong> <span id="print-project-type">SaaS MVP</span></p>
+            <p><strong>Baseline Scope:</strong> <span id="print-scope-summary">4 Traditional Engineers for 4 Months</span></p>
+          </div>
+        </div>
+
+        <!-- Project Type Selector Box -->
+        <div class="bliss-box rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-extrabold text-white">Project Architecture</h2>
+            <span id="multiplier-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-400/15 text-sky-300 border border-sky-400/35 tabular-nums">
+              1.0x
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="project-type-grid">
+            <!-- Custom AI Agent (1.1x) -->
+            <button type="button" data-type="Custom AI Agent" onclick="selectProjectType('Custom AI Agent')" class="project-card flex items-start gap-3 p-3.5 rounded-xl border border-sky-400/15 bg-[#060b16]/90 hover:border-sky-400/45 text-left transition-all cursor-pointer">
+              <div class="w-9 h-9 rounded-lg bg-sky-400/10 border border-sky-400/25 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">Custom AI Agent</div>
+                <div class="text-xs text-sky-200/60 mt-0.5 tabular-nums">1.1x multiplier</div>
+              </div>
+            </button>
+
+            <!-- SaaS MVP (1.0x) -->
+            <button type="button" data-type="SaaS MVP" onclick="selectProjectType('SaaS MVP')" class="project-card flex items-start gap-3 p-3.5 rounded-xl border border-sky-400/15 bg-[#060b16]/90 hover:border-sky-400/45 text-left transition-all cursor-pointer">
+              <div class="w-9 h-9 rounded-lg bg-blue-500/15 border border-blue-400/25 text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.631 8.41m5.96 5.96a14.926 14.926 0 01-5.841 2.58m-.119-8.54a6 6 0 00-7.381 5.84h4.8" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">SaaS MVP</div>
+                <div class="text-xs text-sky-200/60 mt-0.5 tabular-nums">1.0x multiplier</div>
+              </div>
+            </button>
+
+            <!-- Enterprise CRM (1.25x) -->
+            <button type="button" data-type="Enterprise CRM" onclick="selectProjectType('Enterprise CRM')" class="project-card flex items-start gap-3 p-3.5 rounded-xl border border-sky-400/15 bg-[#060b16]/90 hover:border-sky-400/45 text-left transition-all cursor-pointer">
+              <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">Enterprise CRM</div>
+                <div class="text-xs text-sky-200/60 mt-0.5 tabular-nums">1.25x multiplier</div>
+              </div>
+            </button>
+
+            <!-- Mobile App (1.15x) -->
+            <button type="button" data-type="Mobile App" onclick="selectProjectType('Mobile App')" class="project-card flex items-start gap-3 p-3.5 rounded-xl border border-sky-400/15 bg-[#060b16]/90 hover:border-sky-400/45 text-left transition-all cursor-pointer">
+              <div class="w-9 h-9 rounded-lg bg-indigo-500/15 border border-indigo-400/25 text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 1.5H8.25A2.25 2.25 0 006 3.75v16.5a2.25 2.25 0 002.25 2.25h7.5A2.25 2.25 0 0018 20.25V3.75a2.25 2.25 0 00-2.25-2.25H13.5m-3 0V3h3V1.5m-3 0h3m-3 18.75h3" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">Mobile App</div>
+                <div class="text-xs text-sky-200/60 mt-0.5 tabular-nums">1.15x multiplier</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sliders Box -->
+        <div class="bliss-box rounded-2xl p-6 space-y-6 no-print">
+          <h2 class="text-sm font-extrabold text-white">Team &amp; Timeline Scope</h2>
+
+          <!-- Slider 1: Traditional Engineers Needed -->
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <label for="slider-engineers" class="text-sm font-medium text-sky-100/90">Traditional Engineers Needed</label>
+              <span id="badge-engineers" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-400 text-slate-950 tabular-nums">
+                4 Engineers
+              </span>
+            </div>
+            <input type="range" id="slider-engineers" min="1" max="10" value="4" step="1" class="bliss-slider" oninput="handleSliderInput()" />
+            <div class="flex justify-between text-[11px] font-semibold text-sky-200/45 mt-1.5 tabular-nums">
+              <span>1</span>
+              <span>5</span>
+              <span>10</span>
+            </div>
+          </div>
+
+          <!-- Slider 2: Traditional Timeline (Months) -->
+          <div class="pt-2 border-t border-sky-400/15">
+            <div class="flex items-center justify-between mb-2.5">
+              <label for="slider-months" class="text-sm font-medium text-sky-100/90">Traditional Timeline (Months)</label>
+              <span id="badge-months" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-400 text-slate-950 tabular-nums">
+                4 Months
+              </span>
+            </div>
+            <input type="range" id="slider-months" min="1" max="12" value="4" step="1" class="bliss-slider" oninput="handleSliderInput()" />
+            <div class="flex justify-between text-[11px] font-semibold text-sky-200/45 mt-1.5 tabular-nums">
+              <span>1 mo</span>
+              <span>6 mos</span>
+              <span>12 mos</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT WIDE PANEL (7 Cols) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- Hero Savings Box -->
+        <div class="bliss-box rounded-2xl p-6 sm:p-7 border border-sky-400/35 shadow-bliss">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Total Estimated Savings (45% Lower Cost)</span>
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-sky-400/10 text-sky-200 border border-sky-400/30">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-sky-400"></span>
+              </span>
+              Deployment: 48–72 Hours
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-end">
+            <div class="sm:col-span-7">
+              <div id="hero-savings-amount" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white tabular-nums">
+                $32,400
+              </div>
+              <p class="text-xs sm:text-sm text-sky-100/65 mt-1.5">
+                Saved vs. traditional agency staffing
+              </p>
+            </div>
+
+            <div class="sm:col-span-5 sm:text-right sm:border-l sm:border-sky-400/20 sm:pl-5 pt-3 sm:pt-0 border-t sm:border-t-0 border-sky-400/15">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-300/75">Time Saved</div>
+              <div class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-0.5 tabular-nums">
+                <span id="hero-time-saved">11.2</span> <span class="text-sm font-bold text-sky-100/80">Weeks</span>
+              </div>
+              <div class="text-xs text-sky-100/60 mt-0.5">65% faster delivery</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Comparison Boxes -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Traditional Agency Box -->
+          <div class="bliss-box rounded-2xl p-6 border-slate-700/80 bg-[#070b14]">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Traditional Agency</span>
+              <span class="text-[11px] font-bold text-slate-300 bg-slate-800/90 border border-slate-700 px-2.5 py-0.5 rounded-md">Baseline</span>
+            </div>
+            <div id="trad-cost" class="text-2xl sm:text-3xl font-extrabold text-slate-200 tabular-nums">
+              $72,000
+            </div>
+            <div class="mt-3.5 pt-3.5 border-t border-slate-800 space-y-2 text-xs sm:text-sm">
+              <div class="flex items-center justify-between text-slate-400">
+                <span>Timeline</span>
+                <span id="trad-weeks" class="font-bold text-slate-200 tabular-nums">17.2 Weeks</span>
+              </div>
+              <div class="text-slate-300 font-medium pt-0.5">
+                Team Size: <span id="trad-team-size" class="font-bold text-white">4 Traditional Developers</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Neno Vibe Coding Squad Box -->
+          <div class="bliss-box rounded-2xl p-6 border-sky-400/50 shadow-bliss">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Neno Vibe Coding Squad</span>
+              <span class="text-[11px] font-extrabold text-slate-950 bg-sky-400 px-2.5 py-0.5 rounded-md">Bliss AI</span>
+            </div>
+            <div id="neno-cost" class="text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+              $39,600
+            </div>
+            <div class="mt-3.5 pt-3.5 border-t border-sky-400/20 space-y-2 text-xs sm:text-sm">
+              <div class="flex items-center justify-between text-sky-100/80">
+                <span>Timeline</span>
+                <span id="neno-weeks" class="font-bold text-sky-300 tabular-nums">6.0 Weeks</span>
+              </div>
+              <div class="font-bold text-sky-400 pt-0.5">
+                Squad Size: <span id="neno-squad-size">2 AI-Powered Engineers (60% Leaner Team)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Bar Chart Box -->
+        <div class="bliss-box rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Cost &amp; Timeline Comparison</h3>
+              <p class="text-xs text-sky-200/60">Traditional Agency vs. Neno Vibe Coding Squad</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-bold">
+              <span class="inline-flex items-center gap-1.5 text-slate-400">
+                <span class="w-2.5 h-2.5 rounded-xs bg-slate-500"></span> Traditional
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-sky-400">
+                <span class="w-2.5 h-2.5 rounded-xs bg-sky-400"></span> Neno Squad
+              </span>
+            </div>
+          </div>
+          <div class="chart-wrapper relative h-56 w-full">
+            <canvas id="comparisonChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Dynamic 3-Step Accelerated Delivery Roadmap Box -->
+        <div class="bliss-box rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Accelerated Delivery Roadmap</h3>
+              <p class="text-xs text-sky-200/60 mt-0.5">Execution plan for <span id="roadmap-project-label" class="font-bold text-sky-400">SaaS MVP</span></p>
+            </div>
+            <span class="px-3 py-1 rounded-lg text-xs font-extrabold bg-sky-400/15 text-sky-300 border border-sky-400/30 tabular-nums">
+              <span id="roadmap-total-weeks">6.0</span> Weeks Total
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- Step 1 -->
+            <div class="p-4 rounded-xl bg-[#050912] border border-sky-400/20">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 mb-1.5">Week 1: Sandbox &amp; Architecture</div>
+              <p id="roadmap-step-1" class="text-xs text-sky-100/75 leading-relaxed">
+                Provision multi-tenant cloud sandbox, schema design, auth pipelines, and AI-assisted component scaffolding within 72 hours.
+              </p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="p-4 rounded-xl bg-[#050912] border border-sky-400/20">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-sky-300 mb-1.5">Week 2: Core AI &amp; Vibe Build</div>
+              <p id="roadmap-step-2" class="text-xs text-sky-100/75 leading-relaxed">
+                Rapid vibe-coding sprints for core SaaS workflows, billing integration, API orchestration, and real-time dashboards.
+              </p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="p-4 rounded-xl bg-[#050912] border border-sky-400/20">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-300 mb-1.5">Week 3+: QA &amp; Production Launch</div>
+              <p id="roadmap-step-3" class="text-xs text-sky-100/75 leading-relaxed">
+                Automated end-to-end security audits, load testing, CI/CD hardening, and zero-downtime production handover.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Action Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1 no-print">
+          <button type="button" onclick="openBookingModal()" class="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-sm font-extrabold text-slate-950 bg-sky-400 hover:bg-sky-300 shadow-blissStrong transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <span>Book Your Squad in 48 Hours</span>
+          </button>
+
+          <button type="button" onclick="downloadPdfProposal()" class="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl text-sm font-bold text-sky-100 bg-[#091224] hover:bg-sky-950/80 border border-sky-400/35 transition-all cursor-pointer">
+            <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>Download ROI Proposal (PDF)</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="relative z-10 border-t border-sky-400/15 bg-[#04070d]/95 py-5 mt-10">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-sky-200/65">
+      <p class="font-semibold text-sky-100">Neno Technology • GIFT City, Gandhinagar | 48-72 Hour Squad Deployment</p>
+      <p>Neno Plan • Black &amp; Bliss Blue Edition</p>
+    </div>
+  </footer>
+
+  <!-- MODAL 1: Book Your Squad Modal -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="bliss-box rounded-2xl border-sky-400/40 w-full max-w-lg p-6 sm:p-7 relative">
+      <button type="button" onclick="closeBookingModal()" class="absolute top-4 right-4 p-1.5 rounded-lg text-sky-200/60 hover:text-white hover:bg-sky-400/10 transition-colors cursor-pointer" aria-label="Close modal">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="text-xs font-extrabold uppercase tracking-wider text-sky-400 mb-1">48-Hour Squad Reservation</div>
+      <h3 class="text-xl font-extrabold text-white">Book Your Neno Squad</h3>
+      <p class="text-xs sm:text-sm text-sky-100/70 mt-1">
+        Reserve a <span id="modal-squad-summary" class="font-bold text-sky-300">2-Engineer AI Squad</span> and save an estimated <span id="modal-savings-summary" class="font-bold text-white">$32,400</span>.
+      </p>
+
+      <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="mt-5 space-y-4">
+        <div>
+          <label for="lead-name" class="block text-xs font-bold text-sky-200 mb-1.5">Full Name</label>
+          <input type="text" id="lead-name" required placeholder="Aarav Mehta" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050912] border border-sky-400/25 text-sm text-white placeholder-sky-200/35 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20" />
+        </div>
+
+        <div>
+          <label for="lead-email" class="block text-xs font-bold text-sky-200 mb-1.5">Work Email</label>
+          <input type="email" id="lead-email" required placeholder="aarav@company.com" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050912] border border-sky-400/25 text-sm text-white placeholder-sky-200/35 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20" />
+        </div>
+
+        <div>
+          <label for="lead-company" class="block text-xs font-bold text-sky-200 mb-1.5">Company Name</label>
+          <input type="text" id="lead-company" required placeholder="Acme Technologies" class="w-full px-3.5 py-2.5 rounded-xl bg-[#050912] border border-sky-400/25 text-sm text-white placeholder-sky-200/35 focus:outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20" />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 px-5 rounded-xl text-sm font-extrabold text-slate-950 bg-sky-400 hover:bg-sky-300 shadow-bliss transition-all cursor-pointer">
+          Confirm Squad Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Saved Leads Modal -->
+  <div id="leads-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="bliss-box rounded-2xl border-sky-400/40 w-full max-w-5xl p-6 max-h-[86vh] flex flex-col">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-sky-400/20">
+        <div>
+          <h3 class="text-lg sm:text-xl font-extrabold text-white">Saved Leads</h3>
+          <p class="text-xs text-sky-200/60 mt-0.5">Local browser storage for captured squad plans</p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportLeadsToCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-950 bg-sky-400 hover:bg-sky-300 transition-colors cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Export to CSV
+          </button>
+
+          <button type="button" onclick="clearAllLeads()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 transition-colors cursor-pointer">
+            Clear All
+          </button>
+
+          <button type="button" onclick="closeLeadsModal()" class="p-1.5 rounded-lg text-sky-200/60 hover:text-white hover:bg-sky-400/10 transition-colors cursor-pointer" aria-label="Close modal">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 overflow-x-auto overflow-y-auto flex-grow">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-sky-400/20 text-[11px] font-bold uppercase tracking-wider text-sky-300/75">
+              <th class="py-2.5 px-3">Timestamp</th>
+              <th class="py-2.5 px-3">Name &amp; Email</th>
+              <th class="py-2.5 px-3">Company</th>
+              <th class="py-2.5 px-3">Project Type</th>
+              <th class="py-2.5 px-3">Squad / Timeline</th>
+              <th class="py-2.5 px-3 text-right">Est. Savings</th>
+            </tr>
+          </thead>
+          <tbody id="leads-table-body" class="divide-y divide-sky-400/10 text-xs sm:text-sm text-sky-100/85">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'neno_plan_saved_leads_v1';
+
+    const PROJECT_MULTIPLIERS = {
+      'Custom AI Agent': 1.1,
+      'SaaS MVP': 1.0,
+      'Enterprise CRM': 1.25,
+      'Mobile App': 1.15
+    };
+
+    const ROADMAP_CONTENT = {
+      'Custom AI Agent': {
+        step1: 'Deploy isolated vector & LLM sandbox, define agentic tool-calling schemas, guardrails, and RAG ingestion pipelines within 72 hours.',
+        step2: 'Vibe-code autonomous multi-agent orchestration, memory persistence, human-in-the-loop approvals, and streaming telemetry UI.',
+        step3: 'Hallucination & latency benchmarking, SOC2-ready API rate limiting, token cost optimization, and production cloud rollout.'
+      },
+      'SaaS MVP': {
+        step1: 'Provision multi-tenant cloud sandbox, database schema design, SSO/auth pipelines, and AI-assisted UI component scaffolding within 72 hours.',
+        step2: 'Rapid vibe-coding sprints for core SaaS workflows, billing integration, API orchestration, and real-time analytics.',
+        step3: 'Automated end-to-end security audits, load testing, CI/CD hardening, and zero-downtime production handover.'
+      },
+      'Enterprise CRM': {
+        step1: 'Architect high-compliance data models, granular RBAC permissions, legacy ERP/warehouse connectors, and staging sandbox in 72 hours.',
+        step2: 'Build automated pipeline workflows, AI lead-scoring engines, custom reporting views, and bidirectional webhook syncs.',
+        step3: 'Enterprise penetration testing, data migration validation, UAT sign-off, and dedicated production cluster deployment.'
+      },
+      'Mobile App': {
+        step1: 'Initialize cross-platform iOS/Android workspace, offline-first sync architecture, push notification service, and design tokens in 72 hours.',
+        step2: 'High-velocity vibe-coding of native-feel screens, biometric auth, real-time sockets, and backend API microservices.',
+        step3: 'Device-farm QA testing, App Store & Google Play compliance checks, crash analytics setup, and store release launch.'
+      }
+    };
+
+    const PRESETS = {
+      startup: { engineers: 2, months: 2, projectType: 'SaaS MVP', label: 'Startup MVP' },
+      growth: { engineers: 5, months: 5, projectType: 'Custom AI Agent', label: 'Growth Scale' },
+      enterprise: { engineers: 10, months: 9, projectType: 'Enterprise CRM', label: 'Enterprise AI' }
+    };
+
+    let state = {
+      currency: 'USD',
+      projectType: 'SaaS MVP',
+      traditionalEngineers: 4,
+      traditionalMonths: 4,
+      activePreset: null
+    };
+
+    let displayedValues = {
+      savings: 0,
+      tradCost: 0,
+      nenoCost: 0,
+      timeSaved: 0,
+      tradWeeks: 0,
+      nenoWeeks: 0
+    };
+
+    let comparisonChart = null;
+
+    function calculateMetrics() {
+      const multiplier = PROJECT_MULTIPLIERS[state.projectType] || 1.0;
+      const eng = state.traditionalEngineers;
+      const months = state.traditionalMonths;
+
+      const usdMonthlyRate = 4500;
+      const tradCostUSD = usdMonthlyRate * eng * months * multiplier;
+      const nenoCostUSD = tradCostUSD * 0.55;
+      const savingsUSD = tradCostUSD - nenoCostUSD;
+
+      const conversionRate = state.currency === 'INR' ? 84 : 1;
+      const tradCost = Math.round(tradCostUSD * conversionRate);
+      const nenoCost = Math.round(nenoCostUSD * conversionRate);
+      const savings = Math.round(savingsUSD * conversionRate);
+
+      const nenoEngineers = Math.max(1, Math.ceil(eng * 0.4));
+
+      const tradWeeks = Number((months * 4.3).toFixed(1));
+      const nenoWeeks = Number((tradWeeks * 0.35).toFixed(1));
+      const timeSavedWeeks = Number((tradWeeks - nenoWeeks).toFixed(1));
+
+      return {
+        multiplier,
+        eng,
+        months,
+        nenoEngineers,
+        tradCost,
+        nenoCost,
+        savings,
+        tradWeeks,
+        nenoWeeks,
+        timeSavedWeeks
+      };
+    }
+
+    function formatCurrency(amount) {
+      if (state.currency === 'INR') {
+        return '₹' + Math.round(amount).toLocaleString('en-IN');
+      }
+      return '$' + Math.round(amount).toLocaleString('en-US');
+    }
+
+    const activeAnimations = {};
+    function animateValue(elementId, key, targetValue, formatter, duration = 320) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+
+      if (activeAnimations[key]) {
+        cancelAnimationFrame(activeAnimations[key]);
+      }
+
+      const startValue = displayedValues[key] || 0;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = startValue + (targetValue - startValue) * eased;
+
+        displayedValues[key] = current;
+        el.textContent = formatter(current);
+
+        if (progress < 1) {
+          activeAnimations[key] = requestAnimationFrame(tick);
+        } else {
+          displayedValues[key] = targetValue;
+          el.textContent = formatter(targetValue);
+        }
+      }
+
+      activeAnimations[key] = requestAnimationFrame(tick);
+    }
+
+    function updateUI(animate = true) {
+      const m = calculateMetrics();
+
+      document.getElementById('badge-engineers').textContent = `${m.eng} ${m.eng === 1 ? 'Engineer' : 'Engineers'}`;
+      document.getElementById('badge-months').textContent = `${m.months} ${m.months === 1 ? 'Month' : 'Months'}`;
+      document.getElementById('multiplier-badge').textContent = `${m.multiplier}x`;
+
+      document.querySelectorAll('.project-card').forEach(card => {
+        const isSelected = card.getAttribute('data-type') === state.projectType;
+        if (isSelected) {
+          card.classList.add('border-sky-400', 'bg-sky-400/10', 'ring-1', 'ring-sky-400', 'shadow-[0_0_20px_rgba(56,189,248,0.2)]');
+          card.classList.remove('border-sky-400/15', 'bg-[#060b16]/90');
+        } else {
+          card.classList.remove('border-sky-400', 'bg-sky-400/10', 'ring-1', 'ring-sky-400', 'shadow-[0_0_20px_rgba(56,189,248,0.2)]');
+          card.classList.add('border-sky-400/15', 'bg-[#060b16]/90');
+        }
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        const isActive = btn.getAttribute('data-preset') === state.activePreset;
+        if (isActive) {
+          btn.classList.add('bg-sky-400', 'text-slate-950', 'border-sky-400', 'shadow-[0_0_16px_rgba(56,189,248,0.4)]');
+          btn.classList.remove('bg-[#060b16]', 'text-sky-100/80', 'border-sky-400/20');
+        } else {
+          btn.classList.remove('bg-sky-400', 'text-slate-950', 'border-sky-400', 'shadow-[0_0_16px_rgba(56,189,248,0.4)]');
+          btn.classList.add('bg-[#060b16]', 'text-sky-100/80', 'border-sky-400/20');
+        }
+      });
+
+      if (animate) {
+        animateValue('hero-savings-amount', 'savings', m.savings, formatCurrency);
+        animateValue('trad-cost', 'tradCost', m.tradCost, formatCurrency);
+        animateValue('neno-cost', 'nenoCost', m.nenoCost, formatCurrency);
+        animateValue('hero-time-saved', 'timeSaved', m.timeSavedWeeks, v => v.toFixed(1));
+        animateValue('trad-weeks', 'tradWeeks', m.tradWeeks, v => `${v.toFixed(1)} Weeks`);
+        animateValue('neno-weeks', 'nenoWeeks', m.nenoWeeks, v => `${v.toFixed(1)} Weeks`);
+      } else {
+        document.getElementById('hero-savings-amount').textContent = formatCurrency(m.savings);
+        document.getElementById('trad-cost').textContent = formatCurrency(m.tradCost);
+        document.getElementById('neno-cost').textContent = formatCurrency(m.nenoCost);
+        document.getElementById('hero-time-saved').textContent = m.timeSavedWeeks.toFixed(1);
+        document.getElementById('trad-weeks').textContent = `${m.tradWeeks.toFixed(1)} Weeks`;
+        document.getElementById('neno-weeks').textContent = `${m.nenoWeeks.toFixed(1)} Weeks`;
+      }
+
+      document.getElementById('trad-team-size').textContent = `${m.eng} Traditional ${m.eng === 1 ? 'Developer' : 'Developers'}`;
+      document.getElementById('neno-squad-size').textContent = `${m.nenoEngineers} AI-Powered ${m.nenoEngineers === 1 ? 'Engineer' : 'Engineers'} (60% Leaner Team)`;
+
+      const roadmap = ROADMAP_CONTENT[state.projectType];
+      document.getElementById('roadmap-project-label').textContent = state.projectType;
+      document.getElementById('roadmap-total-weeks').textContent = m.nenoWeeks.toFixed(1);
+      document.getElementById('roadmap-step-1').textContent = roadmap.step1;
+      document.getElementById('roadmap-step-2').textContent = roadmap.step2;
+      document.getElementById('roadmap-step-3').textContent = roadmap.step3;
+
+      document.getElementById('print-project-type').textContent = `${state.projectType} (${m.multiplier}x)`;
+      document.getElementById('print-scope-summary').textContent = `${m.eng} Traditional Engineers for ${m.months} Months (${m.tradWeeks} Weeks)`;
+
+      updateChart(m);
+    }
+
+    function setCurrency(curr) {
+      if (state.currency === curr) return;
+      state.currency = curr;
+
+      const pill = document.getElementById('currency-pill');
+      const btnUsd = document.getElementById('btn-usd');
+      const btnInr = document.getElementById('btn-inr');
+
+      if (curr === 'USD') {
+        pill.style.transform = 'translateX(0%)';
+        btnUsd.classList.replace('text-sky-200/75', 'text-slate-950');
+        btnInr.classList.replace('text-slate-950', 'text-sky-200/75');
+      } else {
+        pill.style.transform = 'translateX(100%)';
+        btnInr.classList.replace('text-sky-200/75', 'text-slate-950');
+        btnUsd.classList.replace('text-slate-950', 'text-sky-200/75');
+      }
+
+      updateUI(true);
+      showToast(`Currency set to ${curr === 'INR' ? 'INR (₹)' : 'USD ($)'}`, 'info');
+    }
+
+    function selectProjectType(type) {
+      state.projectType = type;
+      state.activePreset = null;
+      updateUI(true);
+    }
+
+    function handleSliderInput() {
+      state.traditionalEngineers = parseInt(document.getElementById('slider-engineers').value, 10);
+      state.traditionalMonths = parseInt(document.getElementById('slider-months').value, 10);
+      state.activePreset = null;
+      updateUI(true);
+    }
+
+    function applyPreset(presetKey) {
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+
+      state.traditionalEngineers = preset.engineers;
+      state.traditionalMonths = preset.months;
+      state.projectType = preset.projectType;
+      state.activePreset = presetKey;
+
+      document.getElementById('slider-engineers').value = preset.engineers;
+      document.getElementById('slider-months').value = preset.months;
+
+      updateUI(true);
+      showToast(`Loaded "${preset.label}" scenario`, 'success');
+    }
+
+    function initChart() {
+      const ctx = document.getElementById('comparisonChart').getContext('2d');
+      const m = calculateMetrics();
+
+      comparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Project Cost', 'Delivery Timeline (Weeks)'],
+          datasets: [
+            {
+              label: 'Traditional Agency',
+              data: [m.tradCost, m.tradWeeks],
+              backgroundColor: 'rgba(100, 116, 139, 0.55)',
+              borderColor: '#64748b',
+              borderWidth: 1,
+              borderRadius: 6,
+              barPercentage: 0.55,
+              categoryPercentage: 0.58
+            },
+            {
+              label: 'Neno Vibe Coding Squad',
+              data: [m.nenoCost, m.nenoWeeks],
+              backgroundColor: 'rgba(56, 189, 248, 0.88)',
+              borderColor: '#7dd3fc',
+              borderWidth: 1,
+              borderRadius: 6,
+              barPercentage: 0.55,
+              categoryPercentage: 0.58
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: '#050912',
+              titleColor: '#f0f9ff',
+              bodyColor: '#bae6fd',
+              borderColor: 'rgba(56, 189, 248, 0.3)',
+              borderWidth: 1,
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: function(context) {
+                  const label = context.dataset.label || '';
+                  const idx = context.dataIndex;
+                  const val = context.raw;
+                  return idx === 0 ? `${label}: ${formatCurrency(val)}` : `${label}: ${val} Weeks`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                color: '#bae6fd',
+                font: {
+                  family: "'Plus Jakarta Sans', sans-serif",
+                  weight: '600',
+                  size: 12
+                }
+              }
+            },
+            y: {
+              type: 'logarithmic',
+              grid: {
+                color: 'rgba(56, 189, 248, 0.08)'
+              },
+              ticks: {
+                color: '#7dd3fc',
+                font: {
+                  family: "'Plus Jakarta Sans', sans-serif",
+                  size: 11
+                },
+                callback: function(value) {
+                  if ([10, 100, 1000, 10000, 100000, 1000000, 10000000].includes(value)) {
+                    return Number(value).toLocaleString();
+                  }
+                  return '';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function updateChart(metrics) {
+      if (!comparisonChart) return;
+      comparisonChart.data.datasets[0].data = [metrics.tradCost, metrics.tradWeeks];
+      comparisonChart.data.datasets[1].data = [metrics.nenoCost, metrics.nenoWeeks];
+      comparisonChart.update('active');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const dotClass = type === 'success' ? 'bg-sky-400' : 'bg-blue-400';
+
+      toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border border-sky-400/35 bg-[#070d1b]/95 text-sky-50 text-xs sm:text-sm font-semibold shadow-bliss backdrop-blur-md transition-all duration-200 transform translate-y-2 opacity-0';
+      toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotClass}"></span><span>${message}</span>`;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 220);
+      }, 3000);
+    }
+
+    function getSavedLeads() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLeadsToStorage(leads) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(leads));
+      updateLeadsBadge();
+    }
+
+    function updateLeadsBadge() {
+      const leads = getSavedLeads();
+      document.getElementById('leads-count-badge').textContent = leads.length;
+    }
+
+    function openBookingModal() {
+      const m = calculateMetrics();
+      document.getElementById('modal-squad-summary').textContent = `${m.nenoEngineers}-Engineer AI Squad (${state.projectType})`;
+      document.getElementById('modal-savings-summary').textContent = formatCurrency(m.savings);
+
+      const modal = document.getElementById('booking-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('lead-name').focus();
+    }
+
+    function closeBookingModal() {
+      const modal = document.getElementById('booking-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleBookingSubmit(event) {
+      event.preventDefault();
+      const name = document.getElementById('lead-name').value.trim();
+      const email = document.getElementById('lead-email').value.trim();
+      const company = document.getElementById('lead-company').value.trim();
+
+      if (!name || !email || !company) return;
+
+      const m = calculateMetrics();
+      const newLead = {
+        id: Date.now(),
+        timestamp: new Date().toLocaleString(),
+        name,
+        email,
+        company,
+        projectType: state.projectType,
+        traditionalEngineers: m.eng,
+        nenoSquadSize: m.nenoEngineers,
+        nenoWeeks: m.nenoWeeks,
+        nenoCostFormatted: formatCurrency(m.nenoCost),
+        savingsFormatted: formatCurrency(m.savings),
+        currency: state.currency
+      };
+
+      const leads = getSavedLeads();
+      leads.unshift(newLead);
+      saveLeadsToStorage(leads);
+
+      document.getElementById('booking-form').reset();
+      closeBookingModal();
+      showToast(`Saved squad request for ${company}`, 'success');
+    }
+
+    function openLeadsModal() {
+      renderLeadsTable();
+      const modal = document.getElementById('leads-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLeadsModal() {
+      const modal = document.getElementById('leads-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderLeadsTable() {
+      const leads = getSavedLeads();
+      const tbody = document.getElementById('leads-table-body');
+
+      if (leads.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-10 text-center text-sky-200/50 text-sm">
+              No saved leads yet. Use <span class="font-bold text-sky-400">"Book Your Squad in 48 Hours"</span> to save a plan.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = leads.map(lead => `
+        <tr class="hover:bg-sky-400/[0.04] transition-colors">
+          <td class="py-3 px-3 text-xs text-sky-200/60 whitespace-nowrap tabular-nums">${escapeHtml(lead.timestamp)}</td>
+          <td class="py-3 px-3">
+            <div class="font-bold text-white">${escapeHtml(lead.name)}</div>
+            <div class="text-xs text-sky-200/60">${escapeHtml(lead.email)}</div>
+          </td>
+          <td class="py-3 px-3 font-semibold text-sky-100">${escapeHtml(lead.company)}</td>
+          <td class="py-3 px-3">
+            <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-sky-400/15 text-sky-300 border border-sky-400/30">
+              ${escapeHtml(lead.projectType)}
+            </span>
+          </td>
+          <td class="py-3 px-3 text-xs tabular-nums">
+            <div class="font-bold text-white">${lead.nenoSquadSize} AI Engineers</div>
+            <div class="text-sky-200/60">${lead.nenoWeeks} Weeks (${escapeHtml(lead.nenoCostFormatted)})</div>
+          </td>
+          <td class="py-3 px-3 text-right font-extrabold text-sky-400 whitespace-nowrap tabular-nums">
+            ${escapeHtml(lead.savingsFormatted)}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function exportLeadsToCSV() {
+      const leads = getSavedLeads();
+      if (leads.length === 0) {
+        showToast('No leads to export.', 'info');
+        return;
+      }
+
+      const headers = ['Timestamp', 'Full Name', 'Work Email', 'Company', 'Project Type', 'Neno AI Squad Size', 'Timeline (Weeks)', 'Neno Squad Cost', 'Estimated Savings'];
+      const rows = leads.map(l => [
+        `"${l.timestamp}"`,
+        `"${l.name.replace(/"/g, '""')}"`,
+        `"${l.email.replace(/"/g, '""')}"`,
+        `"${l.company.replace(/"/g, '""')}"`,
+        `"${l.projectType}"`,
+        l.nenoSquadSize,
+        l.nenoWeeks,
+        `"${l.nenoCostFormatted}"`,
+        `"${l.savingsFormatted}"`
+      ]);
+
+      const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `Neno_Plan_Leads_${new Date().toISOString().slice(0, 10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`Exported ${leads.length} lead(s) to CSV`, 'success');
+    }
+
+    function clearAllLeads() {
+      const leads = getSavedLeads();
+      if (leads.length === 0) {
+        showToast('Saved leads list is already empty.', 'info');
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      updateLeadsBadge();
+      renderLeadsTable();
+      showToast('Cleared all saved leads', 'info');
+    }
+
+    function downloadPdfProposal() {
+      document.getElementById('print-date').textContent = `Generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+      window.print();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeBookingModal();
+        closeLeadsModal();
+      }
+    });
+
+    document.getElementById('booking-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'booking-modal') closeBookingModal();
+    });
+
+    document.getElementById('leads-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'leads-modal') closeLeadsModal();
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateLeadsBadge();
+      initChart();
+      updateUI(false);
+
+      const m = calculateMetrics();
+      displayedValues = {
+        savings: m.savings,
+        tradCost: m.tradCost,
+        nenoCost: m.nenoCost,
+        timeSaved: m.timeSavedWeeks,
+        tradWeeks: m.tradWeeks,
+        nenoWeeks: m.nenoWeeks
+      };
+    });
+  </script>
+</body>
+</html>
